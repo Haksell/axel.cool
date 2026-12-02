@@ -9,6 +9,9 @@ lerna-debug.log*
 
 node_modules
 dist
+.cache
+# Built by `npm run kfs` (locally, and in CI before each deploy).
+/public/kfs/
 dist-ssr
 *.local
 

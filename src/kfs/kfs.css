@@ -1,0 +1,35 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  /* Outside the emulator: a faint green-black. */
+  background: #020803;
+}
+
+/* Just the emulator, centered. v86 draws text mode into the div, graphics modes into the canvas. */
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Inside the emulator: pure black, framed by a thin phosphor-green border with a soft glow. */
+#screen {
+  padding: 10px;
+  background: #000;
+  border: 1px solid #00ff4166;
+  box-shadow:
+    0 0 24px #00ff4126,
+    inset 0 0 12px #00ff4114;
+  outline: none;
+}
+
+#screen > div {
+  white-space: pre;
+  font: 14px monospace;
+  line-height: 17px;
+}
+
+#screen > canvas {
+  display: none;
+}

@@ -41,6 +41,21 @@ jobs:
         run: npm run check
       - name: Benchmark puzzle generation
         run: npm run bench
+      - name: Install kfs build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nasm grub-pc-bin grub-common xorriso xz-utils
+      - name: Cache kfs clone, Rust toolchain and build
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/kfs
+            ~/.rustup/toolchains
+            ~/.cargo/registry
+          key: kfs-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: kfs-${{ runner.os }}-
+      - name: Build kfs from its latest commit
+        run: npm run kfs
       - name: Build
         run: npm run build
       - name: Setup Pages
