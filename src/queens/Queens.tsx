@@ -63,6 +63,13 @@ const conflicts = (grid: Grid, regions: number[][]): Set<string> => {
   return bad
 }
 
+/** Whether a queen at (qr, qc) rules out (r, c): same row, column or region, or touching. */
+const rulesOut = (regions: number[][], qr: number, qc: number, r: number, c: number) =>
+  qr === r ||
+  qc === c ||
+  regions[qr]![qc] === regions[r]![c] ||
+  (Math.abs(qr - r) <= 1 && Math.abs(qc - c) <= 1)
+
 /** Keys "r,c" of empty cells that a queen rules out: same row, column or region, or touching. */
 const attacked = (grid: Grid, regions: number[][]): Set<string> => {
   const queens: [number, number][] = []
@@ -73,19 +80,37 @@ const attacked = (grid: Grid, regions: number[][]): Set<string> => {
   })
   const out = new Set<string>()
   regions.forEach((row, r) => {
-    row.forEach((region, c) => {
+    row.forEach((_, c) => {
       if (grid[r]![c] !== 'empty') return
-      const hit = queens.some(
-        ([qr, qc]) =>
-          qr === r ||
-          qc === c ||
-          regions[qr]![qc] === region ||
-          (Math.abs(qr - r) <= 1 && Math.abs(qc - c) <= 1),
-      )
-      if (hit) out.add(`${r},${c}`)
+      if (queens.some(([qr, qc]) => rulesOut(regions, qr, qc, r, c))) out.add(`${r},${c}`)
     })
   })
   return out
+}
+
+/**
+ * Removes the queen at (qr, qc) along with every cross it rules out that no other queen
+ * also rules out.
+ */
+const removeQueen = (grid: Grid, regions: number[][], qr: number, qc: number): Grid => {
+  const queens: [number, number][] = []
+  grid.forEach((row, r) => {
+    row.forEach((m, c) => {
+      if (m === 'queen' && !(r === qr && c === qc)) queens.push([r, c])
+    })
+  })
+  return grid.map((row, r) =>
+    row.map((m, c) => {
+      if (r === qr && c === qc) return 'empty'
+      if (
+        m === 'cross' &&
+        rulesOut(regions, qr, qc, r, c) &&
+        !queens.some(([or, oc]) => rulesOut(regions, or, oc, r, c))
+      )
+        return 'empty'
+      return m
+    }),
+  )
 }
 
 const countQueens = (grid: Grid) => grid.flat().filter((m) => m === 'queen').length
@@ -93,6 +118,20 @@ const countQueens = (grid: Grid) => grid.flat().filter((m) => m === 'queen').len
 const NEXT_MARK: Record<Mark, Mark> = { empty: 'cross', cross: 'queen', queen: 'empty' }
 
 /** `grid` is the drag's own latest grid, so fast moves never build on a stale render. */
+const Crown: React.FC = () => (
+  <svg className="crown" viewBox="0 0 24 24" aria-label="Queen">
+    <title>Queen</title>
+    <g clip-path="url(#clip0_3812_70403)">
+      <path d="M23.25 7C23.25 7.69 22.69 8.25 22 8.25C21.89 8.25 21.78 8.21 21.68 8.18L19 17.99H5L2.32 8.18C2.21 8.21 2.11 8.25 2 8.25C1.31 8.25 0.75 7.69 0.75 7C0.75 6.31 1.31 5.75 2 5.75C2.69 5.75 3.25 6.31 3.25 7C3.25 7.31 3.13 7.59 2.94 7.8L9 13L11.65 4.18C11.14 4.03 10.75 3.57 10.75 3C10.75 2.31 11.31 1.75 12 1.75C12.69 1.75 13.25 2.31 13.25 3C13.25 3.56 12.87 4.02 12.35 4.18L15 13L21.06 7.8C20.87 7.58 20.75 7.31 20.75 7C20.75 6.31 21.31 5.75 22 5.75C22.69 5.75 23.25 6.31 23.25 7ZM19 19H5C4.45 19 4 19.45 4 20C4 20.55 4.45 21 5 21H19C19.55 21 20 20.55 20 20C20 19.45 19.55 19 19 19Z"></path>
+    </g>
+    <defs>
+      <clipPath id="clip0_3812_70403">
+        <rect width="24" height="24" fill="white"></rect>
+      </clipPath>
+    </defs>
+  </svg>
+)
+
 type Drag = { r: number; c: number; startMark: Mark; moved: boolean; grid: Grid }
 
 const Board: React.FC<{
@@ -114,7 +153,8 @@ const Board: React.FC<{
   const interactive = phase === 'solving'
 
   const cellAt = (x: number, y: number): [number, number] | null => {
-    const el = document.elementFromPoint(x, y)
+    // The hit may be inside the cell (e.g. the crown's SVG path), so walk up to the cell itself.
+    const el = document.elementFromPoint(x, y)?.closest('[data-r]')
     if (!(el instanceof HTMLElement) || el.dataset['r'] === undefined) return null
     return [Number(el.dataset['r']), Number(el.dataset['c'])]
   }
@@ -130,7 +170,7 @@ const Board: React.FC<{
 
   return (
     <div
-      className="board"
+      className={`board${interactive ? ' interactive' : ''}`}
       style={{
         gridTemplateColumns: `repeat(${n}, ${CELL_PX}px)`,
         gridTemplateRows: `repeat(${n}, ${CELL_PX}px)`,
@@ -165,7 +205,13 @@ const Board: React.FC<{
       onPointerUp={() => {
         const d = drag.current
         drag.current = null
-        if (d && !d.moved) onChange(set(grid, d.r, d.c, NEXT_MARK[effective(grid, d.r, d.c)]), true)
+        if (!d || d.moved) return
+        onChange(
+          grid[d.r]![d.c] === 'queen'
+            ? removeQueen(grid, regions, d.r, d.c)
+            : set(grid, d.r, d.c, NEXT_MARK[effective(grid, d.r, d.c)]),
+          true,
+        )
       }}
       onPointerCancel={() => {
         drag.current = null
@@ -173,8 +219,8 @@ const Board: React.FC<{
     >
       {regions.map((row, r) =>
         row.map((region, c) => {
-          const thick = (other: number | undefined) =>
-            other === undefined || other !== region ? '2px solid #333' : '1px solid #0002'
+          const edgeTop = r > 0 && regions[r - 1]![c] !== region
+          const edgeLeft = c > 0 && row[c - 1] !== region
           const shownMark: Mark =
             phase === 'gaveup'
               ? puzzle.solution[r] === c
@@ -186,20 +232,12 @@ const Board: React.FC<{
               key={`${r},${c}`}
               data-r={r}
               data-c={c}
-              className={`cell ${shownMark}${bad.has(`${r},${c}`) ? ' bad' : ''}${
-                phase !== 'gaveup' && grid[r]![c] === 'empty' && shownMark === 'cross'
-                  ? ' auto'
-                  : ''
-              }`}
-              style={{
-                background: regionColor(region),
-                borderTop: thick(regions[r - 1]?.[c]),
-                borderLeft: thick(row[c - 1]),
-                borderBottom: r === n - 1 ? '2px solid #333' : undefined,
-                borderRight: c === n - 1 ? '2px solid #333' : undefined,
-              }}
+              className={`cell ${shownMark}${bad.has(`${r},${c}`) ? ' bad' : ''}`}
+              style={{ background: regionColor(region) }}
             >
-              {shownMark === 'queen' ? '♛' : shownMark === 'cross' ? '×' : ''}
+              {edgeTop && <span className="edge top" />}
+              {edgeLeft && <span className="edge left" />}
+              {shownMark === 'queen' ? <Crown /> : shownMark === 'cross' ? '×' : ''}
             </div>
           )
         }),
@@ -315,8 +353,9 @@ const Queens: React.FC = () => {
         <h1>Queens</h1>
         <p>
           Place one queen in each row, column and colored region. Queens cannot touch each other,
-          not even diagonally. Click a cell to cycle between empty, × and ♛; drag to cross out
-          several cells. With Auto ×, placing a queen crosses out every cell it rules out.
+          not even diagonally. Click a cell to cycle between empty, × and queen; drag to cross out
+          several cells. With Auto ×, placing a queen crosses out every cell it rules out. Clicking
+          a queen removes it along with the crosses it accounts for.
         </p>
         <p className="controls">
           Size:{' '}
@@ -380,7 +419,7 @@ const Queens: React.FC = () => {
         ) : (
           <div
             className="board placeholder"
-            style={{ width: size * CELL_PX + 2, height: size * CELL_PX + 2 }}
+            style={{ width: size * CELL_PX + 6, height: size * CELL_PX + 6 }}
           >
             Press Start (or space) to begin.
           </div>
