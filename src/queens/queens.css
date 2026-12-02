@@ -1,0 +1,84 @@
+html {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font:
+    14px 'Helvetica Neue',
+    Arial,
+    Helvetica,
+    sans-serif;
+  margin: 0;
+  padding: 0;
+}
+
+#top,
+#stats {
+  width: 540px;
+  padding: 20px;
+  margin: 0 auto;
+}
+
+#top {
+  background-color: #dddddd;
+}
+
+#top .controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0;
+}
+
+#top .clock {
+  margin-left: auto;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+#play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 0 0;
+  font-size: 18px;
+}
+
+.board {
+  display: grid;
+  user-select: none;
+  touch-action: none;
+}
+
+.board.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #333;
+  box-sizing: border-box;
+  background: #f4f4f4;
+  color: #666;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.cell.cross {
+  font-size: 22px;
+  color: #0008;
+}
+
+.cell.bad {
+  color: #d00;
+}
+
+#stats h2 {
+  margin-top: 0;
+}

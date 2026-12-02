@@ -1,0 +1,79 @@
+import { STATS, best, current, type Better, type Result } from './wca.ts'
+import './stats-panel.css'
+
+type Props = {
+  results: Result[]
+  dates: number[]
+  better: Better
+  /** Formats a numeric value; `single` is true for individual results (not averages). */
+  format: (value: number, single: boolean) => string
+  onDelete: (index: number) => void
+}
+
+const StatsPanel: React.FC<Props> = ({ results, dates, better, format, onDelete }) => {
+  const show = (v: Result | null, single: boolean) =>
+    v === null ? '-' : v === 'DNF' ? 'DNF' : format(v, single)
+  return (
+    <div className="stats-panel">
+      <div>
+        <h3>Statistics</h3>
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>current</th>
+              <th>best</th>
+            </tr>
+          </thead>
+          <tbody>
+            {STATS.map((stat) => (
+              <tr key={stat.name}>
+                <td>{stat.name}</td>
+                <td>{show(current(results, stat, better), stat.kind === 'single')}</td>
+                <td>{show(best(results, stat, better), stat.kind === 'single')}</td>
+              </tr>
+            ))}
+            <tr>
+              <td>count</td>
+              <td>{results.length}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      {results.length > 0 && (
+        <div>
+          <h3>History</h3>
+          <div className="history">
+            <table>
+              <tbody>
+                {results
+                  .map((result, i) => ({ result, i }))
+                  .reverse()
+                  .map(({ result, i }) => (
+                    <tr key={i}>
+                      <td>{i + 1}.</td>
+                      <td>{show(result, true)}</td>
+                      <td>{new Date(dates[i] ?? 0).toLocaleString()}</td>
+                      <td>
+                        <button
+                          className="del"
+                          title="Delete"
+                          onClick={() => {
+                            if (confirm(`Delete result ${show(result, true)}?`)) onDelete(i)
+                          }}
+                        >
+                          ×
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default StatsPanel

@@ -1,0 +1,21 @@
+.stats-panel {
+  display: flex;
+  gap: 32px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.stats-panel th,
+.stats-panel td {
+  padding: 1px 16px 1px 0;
+  text-align: left;
+}
+.stats-panel .history {
+  max-height: 300px;
+  overflow-y: auto;
+}
+.stats-panel .del {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: #999;
+}

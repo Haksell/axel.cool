@@ -25,6 +25,8 @@ export default defineConfig([
     },
     rules: {
       eqeqeq: 'error',
+      // Allowed where obviously correct (e.g. indices known to be in range).
+      '@typescript-eslint/no-non-null-assertion': 'off',
       'no-console': 'error',
       '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],

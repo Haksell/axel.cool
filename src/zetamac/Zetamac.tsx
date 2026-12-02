@@ -10,11 +10,12 @@ import {
   type Settings,
 } from './settings.ts'
 import { generateProblem } from './problems.ts'
-import { STATS, bestOf, currentOf, isStore, loadStore, saveStore, type Entry } from './stats.ts'
+import { isStore, loadStore, saveStore, type Entry } from './stats.ts'
+import { personalBests } from '../lib/wca.ts'
+import StatsPanel from '../lib/StatsPanel.tsx'
+import DataButtons from '../lib/DataButtons.tsx'
 
 type Phase = 'settings' | 'playing' | 'done'
-
-const fmt = (v: number | null, digits: number) => (v === null ? '-' : v.toFixed(digits))
 
 /** Text input like the original; invalid text makes the number NaN, which disables Start. */
 const NumberInput: React.FC<{ value: number; onChange: (n: number) => void }> = ({
@@ -209,121 +210,6 @@ const Game: React.FC<{ settings: Settings; onEnd: (score: number) => void }> = (
   )
 }
 
-const StatsPanel: React.FC<{ entries: Entry[]; onDelete: (i: number) => void }> = ({
-  entries,
-  onDelete,
-}) => {
-  const scores = entries.map((e) => e.score)
-  return (
-    <div className="panels">
-      <div>
-        <h3>Statistics</h3>
-        <table>
-          <thead>
-            <tr>
-              <th></th>
-              <th>current</th>
-              <th>best</th>
-            </tr>
-          </thead>
-          <tbody>
-            {STATS.map((stat) => (
-              <tr key={stat.name}>
-                <td>{stat.name}</td>
-                <td>{fmt(currentOf(scores, stat), stat.n === 1 ? 0 : 2)}</td>
-                <td>{fmt(bestOf(scores, stat), stat.n === 1 ? 0 : 2)}</td>
-              </tr>
-            ))}
-            <tr>
-              <td>games</td>
-              <td>{entries.length}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      {entries.length > 0 && (
-        <div>
-          <h3>History</h3>
-          <div className="history">
-            <table>
-              <tbody>
-                {entries
-                  .map((e, i) => ({ e, i }))
-                  .reverse()
-                  .map(({ e, i }) => (
-                    <tr key={i}>
-                      <td>{i + 1}.</td>
-                      <td>{e.score}</td>
-                      <td>{new Date(e.date).toLocaleString()}</td>
-                      <td>
-                        <button
-                          className="del"
-                          title="Delete"
-                          onClick={() => {
-                            if (confirm(`Delete score ${e.score}?`)) onDelete(i)
-                          }}
-                        >
-                          ×
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
-const DataButtons: React.FC<{ onImport: () => void }> = ({ onImport }) => {
-  const fileRef = useRef<HTMLInputElement>(null)
-  const importFile = async (file: File) => {
-    let data: unknown
-    try {
-      data = JSON.parse(await file.text())
-    } catch {
-      data = null
-    }
-    if (!isStore(data)) {
-      alert('Invalid file.')
-      return
-    }
-    if (!confirm('Replace all saved scores with the imported file?')) return
-    saveStore(data)
-    onImport()
-  }
-  return (
-    <p>
-      <button
-        onClick={() => {
-          const blob = new Blob([JSON.stringify(loadStore())], { type: 'application/json' })
-          const a = document.createElement('a')
-          a.href = URL.createObjectURL(blob)
-          a.download = 'zetamac.json'
-          a.click()
-          URL.revokeObjectURL(a.href)
-        }}
-      >
-        Export
-      </button>{' '}
-      <button onClick={() => fileRef.current?.click()}>Import</button>
-      <input
-        ref={fileRef}
-        type="file"
-        accept="application/json"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          e.target.value = ''
-          if (file) void importFile(file)
-        }}
-      />
-    </p>
-  )
-}
-
 const Zetamac: React.FC = () => {
   const [settings, setSettings] = useState(() => parseSettings(location.search))
   const [phase, setPhase] = useState<Phase>('settings')
@@ -348,14 +234,12 @@ const Zetamac: React.FC = () => {
   }
 
   const end = (score: number) => {
-    const before = entries.map((e) => e.score)
-    const after = [...before, score]
     setPbs(
-      STATS.filter((stat) => {
-        const prev = bestOf(before, stat)
-        const next = bestOf(after, stat)
-        return prev !== null && next !== null && next > prev
-      }).map((stat) => stat.name),
+      personalBests(
+        entries.map((e) => e.score),
+        score,
+        'higher',
+      ),
     )
     updateEntries([...entries, { score, date: Date.now() }])
     setLastScore(score)
@@ -378,10 +262,24 @@ const Zetamac: React.FC = () => {
   const stats = (
     <div id="stats">
       <StatsPanel
-        entries={entries}
+        results={entries.map((e) => e.score)}
+        dates={entries.map((e) => e.date)}
+        better="higher"
+        format={(v, single) => v.toFixed(single ? 0 : 2)}
         onDelete={(i) => updateEntries(entries.filter((_, j) => j !== i))}
       />
-      {phase === 'settings' && <DataButtons onImport={() => setStore(loadStore())} />}
+      {phase === 'settings' && (
+        <DataButtons
+          filename="zetamac.json"
+          exportData={loadStore}
+          importData={(data) => {
+            if (!isStore(data)) return false
+            saveStore(data)
+            setStore(data)
+            return true
+          }}
+        />
+      )}
     </div>
   )
 

@@ -89,23 +89,3 @@ table th {
   padding: 0 20px 20px;
   margin: 0 auto;
 }
-#stats th,
-#stats td {
-  padding: 1px 16px 1px 0;
-}
-#stats .history {
-  max-height: 300px;
-  overflow-y: auto;
-}
-#stats .del {
-  border: none;
-  background: none;
-  cursor: pointer;
-  color: #999;
-}
-#stats .panels {
-  display: flex;
-  gap: 32px;
-  justify-content: space-between;
-  align-items: flex-start;
-}
