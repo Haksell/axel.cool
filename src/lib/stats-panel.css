@@ -22,3 +22,11 @@
 .stats-panel .empty {
   color: #777;
 }
+
+/* Narrow screens: statistics above history. */
+@media (max-width: 600px) {
+  .stats-panel {
+    flex-direction: column;
+    gap: 0;
+  }
+}

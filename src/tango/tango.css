@@ -15,7 +15,7 @@ body {
 
 #top,
 #stats {
-  width: 540px;
+  max-width: 540px;
   padding: 20px;
   margin: 0 auto;
 }
@@ -26,6 +26,7 @@ body {
 
 #top .controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin-bottom: 0;
@@ -46,10 +47,22 @@ body {
 }
 
 .board {
+  /* --n cells of --cell px, shrunk to fit the screen (minus 3px borders and a 10px margin). */
+  --size: min(var(--n) * var(--cell), 100vw - 26px);
   display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  grid-template-rows: repeat(var(--n), 1fr);
+  width: var(--size);
+  height: var(--size);
   border: 3px solid #222;
   background: #fff;
+  container-type: size;
   user-select: none;
+}
+
+/* Sizes inside a cell scale with it. */
+.cell {
+  --c: calc(100cqw / var(--n));
 }
 
 .board.placeholder {
@@ -57,6 +70,8 @@ body {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
+  width: calc(var(--size) + 6px);
+  height: calc(var(--size) + 6px);
   padding: 16px;
   text-align: center;
   background: #f4f4f4;
@@ -125,9 +140,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
-  font-size: 15px;
+  --d: clamp(11px, var(--c) * 0.32, 17px);
+  width: var(--d);
+  height: var(--d);
+  font-size: calc(var(--d) * 0.92);
   font-weight: bold;
   line-height: 1;
   color: #555;
@@ -137,13 +153,13 @@ body {
 }
 
 .clue.right {
-  right: -9px;
-  top: calc(50% - 8px);
+  right: calc(var(--d) / -2 - 1px);
+  top: calc(50% - var(--d) / 2);
 }
 
 .clue.down {
-  bottom: -9px;
-  left: calc(50% - 8px);
+  bottom: calc(var(--d) / -2 - 1px);
+  left: calc(50% - var(--d) / 2);
 }
 
 .clue.bad {

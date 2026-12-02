@@ -22,7 +22,7 @@ a:active {
 }
 
 #welcome {
-  width: 500px;
+  max-width: 500px;
   padding: 20px;
   margin: 0 auto;
   background-color: #dddddd;
@@ -85,7 +85,7 @@ table th {
 
 /* Additions (stats) */
 #stats {
-  width: 500px;
+  max-width: 500px;
   padding: 0 20px 20px;
   margin: 0 auto;
 }

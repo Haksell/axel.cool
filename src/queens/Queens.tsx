@@ -11,7 +11,10 @@ type Grid = Mark[][]
 type Phase = 'ready' | 'solving' | 'solved' | 'gaveup'
 
 const DEFAULT_SIZE = 8
+/** Cell size in pixels on wide screens; boards shrink to fit narrower ones (see .board). */
 const CELL_PX = 48
+
+const boardVars = (n: number) => ({ '--n': n, '--cell': `${CELL_PX}px` }) as React.CSSProperties
 const { loadStore, saveStore } = timedStore('queens:v1')
 
 const parseSize = (query: string) => {
@@ -170,10 +173,7 @@ const Board: React.FC<{
   return (
     <div
       className={`board${interactive ? ' interactive' : ''}`}
-      style={{
-        gridTemplateColumns: `repeat(${n}, ${CELL_PX}px)`,
-        gridTemplateRows: `repeat(${n}, ${CELL_PX}px)`,
-      }}
+      style={boardVars(n)}
       onPointerDown={(e) => {
         if (!interactive || e.button !== 0) return
         const cell = cellAt(e.clientX, e.clientY)
@@ -391,10 +391,7 @@ const Queens: React.FC = () => {
         {puzzle ? (
           <Board puzzle={puzzle} grid={grid} phase={phase} onChange={change} />
         ) : (
-          <div
-            className="board placeholder"
-            style={{ width: size * CELL_PX + 6, height: size * CELL_PX + 6 }}
-          >
+          <div className="board placeholder" style={boardVars(size)}>
             Press Start (or space) to begin.
           </div>
         )}

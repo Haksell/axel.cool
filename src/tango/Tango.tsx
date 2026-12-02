@@ -12,6 +12,9 @@ type Phase = 'ready' | 'solving' | 'solved' | 'gaveup'
 const DEFAULT_SIZE = 6
 /** Cell size in pixels: 12×12 uses the largest cells that keep it within the grey header (580px). */
 const cellPx = (n: number) => (n > 10 ? 47 : 52)
+
+/** Boards shrink to fit narrower screens (see .board). */
+const boardVars = (n: number) => ({ '--n': n, '--cell': `${cellPx(n)}px` }) as React.CSSProperties
 const { loadStore, saveStore } = timedStore('tango:v1')
 
 const parseSize = (query: string) => {
@@ -104,10 +107,7 @@ const Board: React.FC<{
   return (
     <div
       className={`board${interactive ? ' interactive' : ''}`}
-      style={{
-        gridTemplateColumns: `repeat(${n}, ${cellPx(n)}px)`,
-        gridTemplateRows: `repeat(${n}, ${cellPx(n)}px)`,
-      }}
+      style={boardVars(n)}
       onContextMenu={(e) => {
         e.preventDefault()
       }}
@@ -293,10 +293,7 @@ const Tango: React.FC = () => {
         {puzzle ? (
           <Board puzzle={puzzle} grid={grid} phase={phase} onChange={change} />
         ) : (
-          <div
-            className="board placeholder"
-            style={{ width: size * cellPx(size) + 6, height: size * cellPx(size) + 6 }}
-          >
+          <div className="board placeholder" style={boardVars(size)}>
             Press Start (or space) to begin.
           </div>
         )}

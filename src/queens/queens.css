@@ -15,7 +15,7 @@ body {
 
 #top,
 #stats {
-  width: 540px;
+  max-width: 540px;
   padding: 20px;
   margin: 0 auto;
 }
@@ -26,6 +26,7 @@ body {
 
 #top .controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin-bottom: 0;
@@ -46,18 +47,31 @@ body {
 }
 
 .board {
+  /* --n cells of --cell px, shrunk to fit the screen (minus 3px borders and a 10px margin). */
+  --size: min(var(--n) * var(--cell), 100vw - 26px);
   display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  grid-template-rows: repeat(var(--n), 1fr);
+  width: var(--size);
+  height: var(--size);
   border: 3px solid #222;
+  container-type: size;
   user-select: none;
   touch-action: none;
+}
+
+/* Sizes inside a cell scale with it. */
+.cell {
+  --c: calc(100cqw / var(--n));
 }
 
 .board.placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 3px solid #222;
   box-sizing: border-box;
+  width: calc(var(--size) + 6px);
+  height: calc(var(--size) + 6px);
   padding: 16px;
   text-align: center;
   background: #f4f4f4;
@@ -72,12 +86,12 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 30px;
+  font-size: calc(var(--c) * 0.62);
   line-height: 1;
 }
 
 .cell.cross {
-  font-size: 22px;
+  font-size: calc(var(--c) * 0.46);
   color: #0008;
 }
 
@@ -134,7 +148,7 @@ body {
 }
 
 .crown {
-  width: 30px;
-  height: 30px;
+  width: 62%;
+  height: 62%;
   fill: currentColor;
 }
