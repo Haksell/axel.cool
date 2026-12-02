@@ -9,13 +9,16 @@ import {
   type Range,
   type Settings,
 } from './settings.ts'
-import { generateProblem } from './problems.ts'
+import { generateProblem, type Problem } from './problems.ts'
 import { isStore, loadStore, saveStore, type Entry } from './stats.ts'
 import { personalBests } from '../lib/wca.ts'
 import StatsPanel from '../lib/StatsPanel.tsx'
 import DataButtons from '../lib/DataButtons.tsx'
 
 type Phase = 'settings' | 'playing' | 'done'
+
+/** The question that took longest; `answered` is false for the one left on screen at the buzzer. */
+type Slowest = Problem & { ms: number; answered: boolean }
 
 /** Text input like the original; invalid text makes the number NaN, which disables Start. */
 const NumberInput: React.FC<{ value: number; onChange: (n: number) => void }> = ({
@@ -150,15 +153,18 @@ const SettingsForm: React.FC<{
   )
 }
 
-const Game: React.FC<{ settings: Settings; onEnd: (score: number) => void }> = ({
-  settings,
-  onEnd,
-}) => {
+const Game: React.FC<{
+  settings: Settings
+  onEnd: (score: number, slowest: Slowest) => void
+}> = ({ settings, onEnd }) => {
   const [problem, setProblem] = useState(() => generateProblem(settings))
   const [answer, setAnswer] = useState('')
   const [score, setScore] = useState(0)
   const [left, setLeft] = useState(settings.duration)
   const scoreRef = useRef(0)
+  const problemRef = useRef(problem)
+  const problemStart = useRef(0)
+  const slowest = useRef<Slowest | null>(null)
   const onEndRef = useRef(onEnd)
 
   useEffect(() => {
@@ -167,6 +173,7 @@ const Game: React.FC<{ settings: Settings; onEnd: (score: number) => void }> = (
 
   useEffect(() => {
     const start = performance.now()
+    problemStart.current = start
     const id = setInterval(() => {
       const remaining = Math.max(
         0,
@@ -175,7 +182,12 @@ const Game: React.FC<{ settings: Settings; onEnd: (score: number) => void }> = (
       setLeft(remaining)
       if (remaining === 0) {
         clearInterval(id)
-        onEndRef.current(scoreRef.current)
+        const ms = performance.now() - problemStart.current
+        const best = slowest.current
+        onEndRef.current(
+          scoreRef.current,
+          best && best.ms >= ms ? best : { ...problemRef.current, ms, answered: false },
+        )
       }
     }, 50)
     return () => clearInterval(id)
@@ -195,10 +207,16 @@ const Game: React.FC<{ settings: Settings; onEnd: (score: number) => void }> = (
             value={answer}
             onChange={(e) => {
               if (e.target.value.trim() === String(problem.answer)) {
+                const now = performance.now()
+                const ms = now - problemStart.current
+                if (!slowest.current || ms > slowest.current.ms)
+                  slowest.current = { ...problem, ms, answered: true }
+                problemStart.current = now
                 scoreRef.current += 1
                 setScore(scoreRef.current)
                 setAnswer('')
-                setProblem(generateProblem(settings))
+                problemRef.current = generateProblem(settings)
+                setProblem(problemRef.current)
               } else {
                 setAnswer(e.target.value)
               }
@@ -216,6 +234,7 @@ const Zetamac: React.FC = () => {
   const [store, setStore] = useState(loadStore)
   const [lastScore, setLastScore] = useState(0)
   const [pbs, setPbs] = useState<string[]>([])
+  const [slowest, setSlowest] = useState<Slowest | null>(null)
   const [gameId, setGameId] = useState(0)
 
   const key = settingsKey(settings)
@@ -233,7 +252,8 @@ const Zetamac: React.FC = () => {
     setPhase('playing')
   }
 
-  const end = (score: number) => {
+  const end = (score: number, slowestQuestion: Slowest) => {
+    setSlowest(slowestQuestion)
     setPbs(
       personalBests(
         entries.map((e) => e.score),
@@ -295,6 +315,12 @@ const Zetamac: React.FC = () => {
             <div className="end">
               <p className="correct">Score: {lastScore}</p>
               {pbs.length > 0 && <p>New best: {pbs.join(', ')}!</p>}
+              {slowest && (
+                <p>
+                  Slowest: {slowest.text} = {slowest.answer} ({(slowest.ms / 1000).toFixed(1)}s
+                  {slowest.answered ? '' : ', unanswered'})
+                </p>
+              )}
               <p>
                 <a
                   href=""
