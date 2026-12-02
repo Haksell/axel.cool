@@ -10,7 +10,7 @@ import {
   type Settings,
 } from './settings.ts'
 import { generateProblem } from './problems.ts'
-import { STATS, bestOf, currentOf, loadStore, saveStore, type Entry } from './stats.ts'
+import { STATS, bestOf, currentOf, isStore, loadStore, saveStore, type Entry } from './stats.ts'
 
 type Phase = 'settings' | 'playing' | 'done'
 
@@ -279,6 +279,21 @@ const StatsPanel: React.FC<{ entries: Entry[]; onDelete: (i: number) => void }> 
 
 const DataButtons: React.FC<{ onImport: () => void }> = ({ onImport }) => {
   const fileRef = useRef<HTMLInputElement>(null)
+  const importFile = async (file: File) => {
+    let data: unknown
+    try {
+      data = JSON.parse(await file.text())
+    } catch {
+      data = null
+    }
+    if (!isStore(data)) {
+      alert('Invalid file.')
+      return
+    }
+    if (!confirm('Replace all saved scores with the imported file?')) return
+    saveStore(data)
+    onImport()
+  }
   return (
     <p>
       <button
@@ -299,19 +314,10 @@ const DataButtons: React.FC<{ onImport: () => void }> = ({ onImport }) => {
         type="file"
         accept="application/json"
         hidden
-        onChange={async (e) => {
+        onChange={(e) => {
           const file = e.target.files?.[0]
           e.target.value = ''
-          if (!file) return
-          try {
-            const data = JSON.parse(await file.text())
-            if (typeof data !== 'object' || data === null || Array.isArray(data)) throw new Error()
-            if (!confirm('Replace all saved scores with the imported file?')) return
-            saveStore(data)
-            onImport()
-          } catch {
-            alert('Invalid file.')
-          }
+          if (file) void importFile(file)
         }}
       />
     </p>

@@ -14,10 +14,10 @@ const trailingSlash = (): Plugin => {
     .filter((name) => name !== 'main')
     .map((name) => `/${name}`)
   const middleware: Connect.NextHandleFunction = (req, res, next) => {
-    const [path, query] = (req.url ?? '').split(/\?(.*)/s)
-    if (dirs.includes(path)) {
+    const { pathname, search } = new URL(req.url ?? '/', 'http://localhost')
+    if (dirs.includes(pathname)) {
       res.statusCode = 301
-      res.setHeader('Location', `${path}/${query ? `?${query}` : ''}`)
+      res.setHeader('Location', `${pathname}/${search}`)
       res.end()
       return
     }

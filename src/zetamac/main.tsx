@@ -3,7 +3,10 @@ import { createRoot } from 'react-dom/client'
 import './zetamac.css'
 import Zetamac from './Zetamac.tsx'
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')
+if (!root) throw new Error('#root element not found')
+
+createRoot(root).render(
   <StrictMode>
     <Zetamac />
   </StrictMode>,
