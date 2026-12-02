@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { clueTarget, generatePuzzle, SIZES, type Cell, type Clue, type Puzzle } from './puzzle.ts'
 import { formatTime, isStore, timedStore, type Entry } from '../lib/timedStore.ts'
 import { personalBests, type Result } from '../lib/wca.ts'
@@ -70,6 +70,9 @@ const isFull = (grid: Grid) => grid.every((row) => row.every((v) => v !== -1))
 const NEXT: Record<Cell, Cell> = { [-1]: 0, 0: 1, 1: -1 }
 const PREV: Record<Cell, Cell> = { [-1]: 1, 1: 0, 0: -1 }
 
+/** Errors caused by filling an empty cell wait this long, so a double click (empty → sun → moon) doesn't flash red. */
+const ERROR_DELAY_MS = 300
+
 const Sun: React.FC = () => (
   <svg className="symbol sun" viewBox="0 0 24 24" aria-label="Sun">
     <circle cx="12" cy="12" r="8" />
@@ -89,12 +92,33 @@ const Board: React.FC<{
   onChange: (grid: Grid) => void
 }> = ({ puzzle, grid, phase, onChange }) => {
   const { n, givens, clues, solution } = puzzle
-  const bad = conflicts(grid, clues)
+  // A cell just filled from empty: its errors are hidden until the delay passes.
+  const [pending, setPending] = useState<string | null>(null)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current)
+    },
+    [],
+  )
+  const checked = pending
+    ? grid.map((row, r) => row.map((v, c) => (`${r},${c}` === pending ? -1 : v)))
+    : grid
+  const bad = conflicts(checked, clues)
   const interactive = phase === 'solving'
   const shown: Grid = phase === 'gaveup' ? solution : grid
 
   const clicked = (r: number, c: number, next: Record<Cell, Cell>) => {
     if (!interactive || givens[r]![c] !== -1) return
+    clearTimeout(timer.current)
+    if (grid[r]![c] === -1) {
+      setPending(`${r},${c}`)
+      timer.current = setTimeout(() => {
+        setPending(null)
+      }, ERROR_DELAY_MS)
+    } else {
+      setPending(null)
+    }
     onChange(grid.map((row, i) => (i === r ? row.map((v, j) => (j === c ? next[v] : v)) : row)))
   }
 
