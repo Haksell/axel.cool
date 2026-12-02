@@ -31,6 +31,10 @@ body {
   margin-bottom: 0;
 }
 
+#top .auto-x {
+  margin-left: 12px;
+}
+
 #top .clock {
   margin-left: auto;
   font-size: 24px;
@@ -73,6 +77,10 @@ body {
 .cell.cross {
   font-size: 22px;
   color: #0008;
+}
+
+.cell.cross.auto {
+  color: #0005;
 }
 
 .cell.bad {

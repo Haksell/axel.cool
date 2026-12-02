@@ -12,6 +12,7 @@ type Phase = 'ready' | 'solving' | 'solved' | 'gaveup'
 const SIZES = [5, 6, 7, 8, 9, 10, 11]
 const DEFAULT_SIZE = 8
 const CELL_PX = 48
+const AUTO_X_KEY = 'queens:autoX'
 
 const parseSize = (query: string) => {
   const n = Number(new URLSearchParams(query).get('size'))
@@ -62,6 +63,31 @@ const conflicts = (grid: Grid, regions: number[][]): Set<string> => {
   return bad
 }
 
+/** Keys "r,c" of empty cells that a queen rules out: same row, column or region, or touching. */
+const attacked = (grid: Grid, regions: number[][]): Set<string> => {
+  const queens: [number, number][] = []
+  grid.forEach((row, r) => {
+    row.forEach((m, c) => {
+      if (m === 'queen') queens.push([r, c])
+    })
+  })
+  const out = new Set<string>()
+  regions.forEach((row, r) => {
+    row.forEach((region, c) => {
+      if (grid[r]![c] !== 'empty') return
+      const hit = queens.some(
+        ([qr, qc]) =>
+          qr === r ||
+          qc === c ||
+          regions[qr]![qc] === region ||
+          (Math.abs(qr - r) <= 1 && Math.abs(qc - c) <= 1),
+      )
+      if (hit) out.add(`${r},${c}`)
+    })
+  })
+  return out
+}
+
 const countQueens = (grid: Grid) => grid.flat().filter((m) => m === 'queen').length
 
 const NEXT_MARK: Record<Mark, Mark> = { empty: 'cross', cross: 'queen', queen: 'empty' }
@@ -73,11 +99,18 @@ const Board: React.FC<{
   puzzle: Puzzle
   grid: Grid
   phase: Phase
+  autoX: boolean
   onChange: (grid: Grid, pushHistory: boolean) => void
-}> = ({ puzzle, grid, phase, onChange }) => {
+}> = ({ puzzle, grid, phase, autoX, onChange }) => {
   const { n, regions } = puzzle
   const drag = useRef<Drag | null>(null)
   const bad = conflicts(grid, regions)
+  // Automatic crosses are derived from the queens, never stored: removing a queen removes them.
+  // Queens never change during a drag, so this stays valid for the whole drag.
+  const auto = autoX ? attacked(grid, regions) : new Set<string>()
+  /** The mark a cell shows: its stored mark, or a cross if a queen rules it out. */
+  const effective = (g: Grid, r: number, c: number): Mark =>
+    g[r]![c] === 'empty' && auto.has(`${r},${c}`) ? 'cross' : g[r]![c]!
   const interactive = phase === 'solving'
 
   const cellAt = (x: number, y: number): [number, number] | null => {
@@ -91,9 +124,8 @@ const Board: React.FC<{
 
   /** While dragging, cross out empty cells (or erase crosses if the drag began on one). */
   const paint = (g: Grid, r: number, c: number, startMark: Mark): Grid => {
-    const m = g[r]![c]!
-    if (startMark === 'cross') return m === 'cross' ? set(g, r, c, 'empty') : g
-    return m === 'empty' ? set(g, r, c, 'cross') : g
+    if (startMark === 'cross') return g[r]![c] === 'cross' ? set(g, r, c, 'empty') : g
+    return effective(g, r, c) === 'empty' ? set(g, r, c, 'cross') : g
   }
 
   return (
@@ -109,7 +141,7 @@ const Board: React.FC<{
         if (!cell) return
         const [r, c] = cell
         e.currentTarget.setPointerCapture(e.pointerId)
-        drag.current = { r, c, startMark: grid[r]![c]!, moved: false, grid }
+        drag.current = { r, c, startMark: effective(grid, r, c), moved: false, grid }
       }}
       onPointerMove={(e) => {
         const d = drag.current
@@ -133,7 +165,7 @@ const Board: React.FC<{
       onPointerUp={() => {
         const d = drag.current
         drag.current = null
-        if (d && !d.moved) onChange(set(grid, d.r, d.c, NEXT_MARK[grid[d.r]![d.c]!]), true)
+        if (d && !d.moved) onChange(set(grid, d.r, d.c, NEXT_MARK[effective(grid, d.r, d.c)]), true)
       }}
       onPointerCancel={() => {
         drag.current = null
@@ -144,13 +176,21 @@ const Board: React.FC<{
           const thick = (other: number | undefined) =>
             other === undefined || other !== region ? '2px solid #333' : '1px solid #0002'
           const shownMark: Mark =
-            phase === 'gaveup' ? (puzzle.solution[r] === c ? 'queen' : 'empty') : grid[r]![c]!
+            phase === 'gaveup'
+              ? puzzle.solution[r] === c
+                ? 'queen'
+                : 'empty'
+              : effective(grid, r, c)
           return (
             <div
               key={`${r},${c}`}
               data-r={r}
               data-c={c}
-              className={`cell ${shownMark}${bad.has(`${r},${c}`) ? ' bad' : ''}`}
+              className={`cell ${shownMark}${bad.has(`${r},${c}`) ? ' bad' : ''}${
+                phase !== 'gaveup' && grid[r]![c] === 'empty' && shownMark === 'cross'
+                  ? ' auto'
+                  : ''
+              }`}
               style={{
                 background: regionColor(region),
                 borderTop: thick(regions[r - 1]?.[c]),
@@ -191,6 +231,7 @@ const Queens: React.FC = () => {
   const [lastTime, setLastTime] = useState<Result>('DNF')
   const [pbs, setPbs] = useState<string[]>([])
   const [store, setStore] = useState(loadStore)
+  const [autoX, setAutoX] = useState(() => localStorage.getItem(AUTO_X_KEY) !== '0')
 
   const key = String(size)
   const entries = store[key] ?? []
@@ -275,7 +316,7 @@ const Queens: React.FC = () => {
         <p>
           Place one queen in each row, column and colored region. Queens cannot touch each other,
           not even diagonally. Click a cell to cycle between empty, × and ♛; drag to cross out
-          several cells.
+          several cells. With Auto ×, placing a queen crosses out every cell it rules out.
         </p>
         <p className="controls">
           Size:{' '}
@@ -309,6 +350,17 @@ const Queens: React.FC = () => {
           ) : (
             <button onClick={start}>{phase === 'ready' ? 'Start' : 'Next puzzle'}</button>
           )}
+          <label className="auto-x">
+            <input
+              type="checkbox"
+              checked={autoX}
+              onChange={(e) => {
+                localStorage.setItem(AUTO_X_KEY, e.target.checked ? '1' : '0')
+                setAutoX(e.target.checked)
+              }}
+            />{' '}
+            Auto ×
+          </label>
           <span className="clock">
             {phase === 'solving' ? (
               <Timer start={startTime} />
@@ -324,7 +376,7 @@ const Queens: React.FC = () => {
       </div>
       <div id="play">
         {puzzle ? (
-          <Board puzzle={puzzle} grid={grid} phase={phase} onChange={change} />
+          <Board puzzle={puzzle} grid={grid} phase={phase} autoX={autoX} onChange={change} />
         ) : (
           <div
             className="board placeholder"
