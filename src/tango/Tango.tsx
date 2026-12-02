@@ -10,8 +10,8 @@ type Grid = Cell[][]
 type Phase = 'ready' | 'solving' | 'solved' | 'gaveup'
 
 const DEFAULT_SIZE = 6
-/** Cell size in pixels: smaller on 12×12 so the board stays within the page width. */
-const cellPx = (n: number) => (n > 10 ? 44 : 52)
+/** Cell size in pixels: 12×12 uses the largest cells that keep it within the grey header (580px). */
+const cellPx = (n: number) => (n > 10 ? 47 : 52)
 const { loadStore, saveStore } = timedStore('tango:v1')
 
 const parseSize = (query: string) => {
