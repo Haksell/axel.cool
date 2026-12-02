@@ -85,6 +85,9 @@ const HomePage: React.FC = () => {
         <a href="/kfs/" aria-label="kfs">
           <Eye mouse={mouse} />
         </a>
+        <a href="/skelet17/" aria-label="skelet 17">
+          <Eye mouse={mouse} />
+        </a>
         <span>l</span>
       </h1>
     </div>

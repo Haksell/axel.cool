@@ -1,0 +1,171 @@
+/* Same plain look as the minigames (zetamac). */
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font:
+    14px 'Helvetica Neue',
+    Arial,
+    Helvetica,
+    sans-serif;
+  line-height: 1.45;
+}
+
+a:link,
+a:visited,
+a:hover,
+a:active {
+  color: #0044cc;
+}
+
+.skelet {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 12px 40px;
+  box-sizing: border-box;
+}
+
+.skelet .box {
+  background-color: #dddddd;
+  padding: 16px 20px;
+  margin: 0 -12px;
+}
+.skelet h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+.skelet .box p {
+  margin: 0;
+}
+
+.skelet h2 {
+  font-size: 15px;
+  margin: 22px 0 8px;
+}
+
+.skelet code,
+.skelet .mono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+.skelet .muted {
+  color: #666;
+}
+
+.skelet table.tm {
+  border-collapse: collapse;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.skelet table.tm th,
+.skelet table.tm td {
+  border: 1px solid #ccc;
+  padding: 3px 10px;
+  text-align: center;
+}
+.skelet table.tm td.current {
+  background: #ffe680;
+}
+
+.skelet .controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 10px 0;
+}
+.skelet .controls label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.skelet input.num {
+  width: 110px;
+}
+.skelet input.wide {
+  width: 220px;
+}
+
+.skelet .status {
+  margin: 10px 0 4px;
+}
+
+.skelet canvas {
+  display: block;
+}
+
+.skelet .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.skelet .chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 34px;
+  padding: 2px 4px;
+  border: 1px solid #bbb;
+  background: #fff;
+}
+.skelet .chip.odd {
+  background: #eee;
+}
+.skelet .chip .gray {
+  font-size: 10px;
+  color: #888;
+}
+.skelet .chip .value {
+  font-size: 16px;
+  font-weight: bold;
+}
+.skelet .chip .delta {
+  font-size: 11px;
+  height: 14px;
+}
+.skelet .chip.bump {
+  border-color: #1a6;
+}
+.skelet .chip.bump .delta {
+  color: #1a6;
+}
+.skelet .chip.last .delta {
+  color: #d33;
+}
+
+.skelet .history {
+  max-height: 280px;
+  overflow: auto;
+  border: 1px solid #ddd;
+}
+.skelet .history table,
+.skelet table.scan {
+  border-collapse: collapse;
+  width: 100%;
+}
+.skelet .history th {
+  position: sticky;
+  top: 0;
+  background: #ddd;
+  text-align: left;
+}
+.skelet .history th,
+.skelet .history td,
+.skelet table.scan td {
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+.skelet .history tr.overflow td,
+.skelet table.scan tr.halts td {
+  background: #fff3c4;
+}
+.skelet table.scan {
+  margin-top: 8px;
+}
+
+.skelet .footer {
+  margin-top: 30px;
+}
