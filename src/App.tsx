@@ -61,10 +61,15 @@ const HomePage: React.FC = () => {
 
   return (
     <div
-      onMouseMove={(e: React.MouseEvent<HTMLDivElement>) => {
+      // Pointer events cover mouse and touch; touch-none keeps the browser from turning a finger
+      // drag into a scroll (which would cancel the events).
+      onPointerDown={(e) => {
         setMouse({ x: e.clientX, y: e.clientY })
       }}
-      className="flex flex-col items-center justify-center h-screen w-screen bg-[#111] text-white px-4"
+      onPointerMove={(e) => {
+        setMouse({ x: e.clientX, y: e.clientY })
+      }}
+      className="flex flex-col items-center justify-center h-screen w-screen bg-[#111] text-white px-4 select-none touch-none"
     >
       <h1 className="text-6xl font-bold font-mono mb-10">
         <span>axel.c</span>
