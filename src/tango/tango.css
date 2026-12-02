@@ -1,0 +1,156 @@
+html {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font:
+    14px 'Helvetica Neue',
+    Arial,
+    Helvetica,
+    sans-serif;
+  margin: 0;
+  padding: 0;
+}
+
+#top,
+#stats {
+  width: 540px;
+  padding: 20px;
+  margin: 0 auto;
+}
+
+#top {
+  background-color: #dddddd;
+}
+
+#top .controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0;
+}
+
+#top .clock {
+  margin-left: auto;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+#play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 0 0;
+  font-size: 18px;
+}
+
+.board {
+  display: grid;
+  border: 3px solid #222;
+  background: #fff;
+  user-select: none;
+}
+
+.board.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 16px;
+  text-align: center;
+  background: #f4f4f4;
+  color: #666;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid #0003;
+  border-left: 1px solid #0003;
+}
+
+.cell[data-r='0'] {
+  border-top: none;
+}
+
+.cell[data-c='0'] {
+  border-left: none;
+}
+
+.board.interactive .cell:not(.given) {
+  cursor: pointer;
+}
+
+.board.interactive .cell:not(.given):hover {
+  background: #f0f0f0;
+}
+
+.cell.given {
+  background: #e4e4e4;
+}
+
+/* Red stripes over cells that break a rule. */
+.cell.bad::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-45deg, #d002 0 4px, transparent 4px 8px);
+  pointer-events: none;
+}
+
+.symbol {
+  width: 34px;
+  height: 34px;
+}
+
+.sun {
+  fill: #ffb627;
+  stroke: #e08a00;
+  stroke-width: 1.5;
+}
+
+.moon {
+  fill: #6b8cff;
+  stroke: #3d5fd6;
+  stroke-width: 1.5;
+}
+
+/* Signs sit on the border between a cell and its right or lower neighbor. */
+.clue {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  font-size: 15px;
+  font-weight: bold;
+  line-height: 1;
+  color: #555;
+  background: #fff;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.clue.right {
+  right: -9px;
+  top: calc(50% - 8px);
+}
+
+.clue.down {
+  bottom: -9px;
+  left: calc(50% - 8px);
+}
+
+.clue.bad {
+  color: #fff;
+  background: #d00;
+}
+
+#stats h2 {
+  margin-top: 0;
+}

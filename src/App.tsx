@@ -74,7 +74,9 @@ const HomePage: React.FC = () => {
         <a href="/queens/" aria-label="queens">
           <Eye mouse={mouse} />
         </a>
-        <Eye mouse={mouse} />
+        <a href="/tango/" aria-label="tango">
+          <Eye mouse={mouse} />
+        </a>
         <Eye mouse={mouse} />
         <Eye mouse={mouse} />
         <Eye mouse={mouse} />

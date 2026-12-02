@@ -7,6 +7,7 @@ const pages = {
   main: resolve(import.meta.dirname, 'index.html'),
   zetamac: resolve(import.meta.dirname, 'zetamac/index.html'),
   queens: resolve(import.meta.dirname, 'queens/index.html'),
+  tango: resolve(import.meta.dirname, 'tango/index.html'),
 }
 
 // Like GitHub Pages: redirect /zetamac to /zetamac/ (the dev server would not serve the page otherwise).

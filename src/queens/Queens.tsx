@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { generatePuzzle, type Puzzle } from './puzzle.ts'
-import { formatTime, isStore, loadStore, saveStore, type Entry } from './store.ts'
+import { formatTime, isStore, timedStore, type Entry } from '../lib/timedStore.ts'
 import { personalBests, type Result } from '../lib/wca.ts'
 import StatsPanel from '../lib/StatsPanel.tsx'
 import DataButtons from '../lib/DataButtons.tsx'
+import Timer from '../lib/Timer.tsx'
 
 type Mark = 'empty' | 'cross' | 'queen'
 type Grid = Mark[][]
@@ -12,7 +13,7 @@ type Phase = 'ready' | 'solving' | 'solved' | 'gaveup'
 const SIZES = [5, 6, 7, 8, 9, 10, 11]
 const DEFAULT_SIZE = 8
 const CELL_PX = 48
-const AUTO_X_KEY = 'queens:autoX'
+const { loadStore, saveStore } = timedStore('queens:v1')
 
 const parseSize = (query: string) => {
   const n = Number(new URLSearchParams(query).get('size'))
@@ -138,15 +139,14 @@ const Board: React.FC<{
   puzzle: Puzzle
   grid: Grid
   phase: Phase
-  autoX: boolean
   onChange: (grid: Grid, pushHistory: boolean) => void
-}> = ({ puzzle, grid, phase, autoX, onChange }) => {
+}> = ({ puzzle, grid, phase, onChange }) => {
   const { n, regions } = puzzle
   const drag = useRef<Drag | null>(null)
   const bad = conflicts(grid, regions)
   // Automatic crosses are derived from the queens, never stored: removing a queen removes them.
   // Queens never change during a drag, so this stays valid for the whole drag.
-  const auto = autoX ? attacked(grid, regions) : new Set<string>()
+  const auto = attacked(grid, regions)
   /** The mark a cell shows: its stored mark, or a cross if a queen rules it out. */
   const effective = (g: Grid, r: number, c: number): Mark =>
     g[r]![c] === 'empty' && auto.has(`${r},${c}`) ? 'cross' : g[r]![c]!
@@ -246,19 +246,6 @@ const Board: React.FC<{
   )
 }
 
-const Timer: React.FC<{ start: number }> = ({ start }) => {
-  const [now, setNow] = useState(start)
-  useEffect(() => {
-    const id = setInterval(() => {
-      setNow(performance.now())
-    }, 100)
-    return () => {
-      clearInterval(id)
-    }
-  }, [])
-  return <>{Math.floor((now - start) / 1000)}</>
-}
-
 const Queens: React.FC = () => {
   const [size, setSize] = useState(() => parseSize(location.search))
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
@@ -269,7 +256,6 @@ const Queens: React.FC = () => {
   const [lastTime, setLastTime] = useState<Result>('DNF')
   const [pbs, setPbs] = useState<string[]>([])
   const [store, setStore] = useState(loadStore)
-  const [autoX, setAutoX] = useState(() => localStorage.getItem(AUTO_X_KEY) !== '0')
 
   const key = String(size)
   const entries = store[key] ?? []
@@ -354,8 +340,8 @@ const Queens: React.FC = () => {
         <p>
           Place one queen in each row, column and colored region. Queens cannot touch each other,
           not even diagonally. Click a cell to cycle between empty, × and queen; drag to cross out
-          several cells. With Auto ×, placing a queen crosses out every cell it rules out. Clicking
-          a queen removes it along with the crosses it accounts for.
+          several cells. Placing a queen crosses out every cell it rules out; clicking a queen
+          removes it along with the crosses it accounts for.
         </p>
         <p className="controls">
           Size:{' '}
@@ -389,17 +375,6 @@ const Queens: React.FC = () => {
           ) : (
             <button onClick={start}>{phase === 'ready' ? 'Start' : 'Next puzzle'}</button>
           )}
-          <label className="auto-x">
-            <input
-              type="checkbox"
-              checked={autoX}
-              onChange={(e) => {
-                localStorage.setItem(AUTO_X_KEY, e.target.checked ? '1' : '0')
-                setAutoX(e.target.checked)
-              }}
-            />{' '}
-            Auto ×
-          </label>
           <span className="clock">
             {phase === 'solving' ? (
               <Timer start={startTime} />
@@ -415,7 +390,7 @@ const Queens: React.FC = () => {
       </div>
       <div id="play">
         {puzzle ? (
-          <Board puzzle={puzzle} grid={grid} phase={phase} autoX={autoX} onChange={change} />
+          <Board puzzle={puzzle} grid={grid} phase={phase} onChange={change} />
         ) : (
           <div
             className="board placeholder"

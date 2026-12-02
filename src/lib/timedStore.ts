@@ -1,4 +1,4 @@
-import type { Result } from '../lib/wca.ts'
+import type { Result } from './wca.ts'
 
 export type Entry = { time: Result; date: number }
 /** Results per board size. Times are in milliseconds. */
@@ -18,19 +18,21 @@ export const isStore = (x: unknown): x is Store =>
   !Array.isArray(x) &&
   Object.values(x).every((v) => Array.isArray(v) && v.every(isEntry))
 
-const STORAGE_KEY = 'queens:v1'
-
-export const loadStore = (): Store => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    const data: unknown = raw ? JSON.parse(raw) : {}
-    return isStore(data) ? data : {}
-  } catch {
-    return {}
-  }
-}
-
-export const saveStore = (store: Store) => localStorage.setItem(STORAGE_KEY, JSON.stringify(store))
+/** Load/save for one game's results, kept in localStorage under `storageKey`. */
+export const timedStore = (storageKey: string) => ({
+  loadStore: (): Store => {
+    try {
+      const raw = localStorage.getItem(storageKey)
+      const data: unknown = raw ? JSON.parse(raw) : {}
+      return isStore(data) ? data : {}
+    } catch {
+      return {}
+    }
+  },
+  saveStore: (store: Store) => {
+    localStorage.setItem(storageKey, JSON.stringify(store))
+  },
+})
 
 /** 12.34 or 1:02.34 */
 export const formatTime = (ms: number): string => {
