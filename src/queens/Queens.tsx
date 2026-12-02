@@ -21,19 +21,19 @@ const parseSize = (query: string) => {
 
 const emptyGrid = (n: number): Grid => Array.from({ length: n }, () => Array<Mark>(n).fill('empty'))
 
-/** Distinct pastels; region labels are shuffled, so colors are assigned at random. */
+/** Saturated, LinkedIn-inspired colors; region labels are shuffled, so colors are assigned at random. */
 const PALETTE = [
-  '#f4a6a6',
-  '#f9c98d',
-  '#f6e58d',
-  '#b8e994',
-  '#7fd8be',
-  '#9fd3f5',
-  '#a5b4fc',
-  '#d6a8f0',
-  '#f7b2d9',
-  '#d9c2a5',
-  '#c8d1d9',
+  '#ff7b60', // coral
+  '#ffc992', // orange
+  '#e6f388', // lime yellow
+  '#a3d97f', // green
+  '#62d9c7', // teal
+  '#8ec5ff', // blue
+  '#b49cf0', // purple
+  '#ef8fc8', // pink
+  '#c9b48f', // tan
+  '#d4d4d4', // gray
+  '#f5e050', // yellow
 ]
 
 const regionColor = (region: number) => PALETTE[region % PALETTE.length]!
