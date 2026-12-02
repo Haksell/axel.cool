@@ -10,6 +10,17 @@ type Props = {
   onDelete: (index: number) => void
 }
 
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** Local time as `YYYY-MM-DD HH:MM:SS`. */
+const formatDate = (ms: number) => {
+  const d = new Date(ms)
+  return (
+    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
+    `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  )
+}
+
 const StatsPanel: React.FC<Props> = ({ results, dates, better, format, onDelete }) => {
   const show = (v: Result | null, single: boolean) =>
     v === null ? '-' : v === 'DNF' ? 'DNF' : format(v, single)
@@ -66,7 +77,7 @@ const StatsPanel: React.FC<Props> = ({ results, dates, better, format, onDelete 
                   <tr key={i}>
                     <td>{i + 1}.</td>
                     <td>{show(result, true)}</td>
-                    <td>{new Date(dates[i] ?? 0).toLocaleString()}</td>
+                    <td>{formatDate(dates[i] ?? 0)}</td>
                     <td>
                       <button
                         className="del"
