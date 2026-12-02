@@ -19,3 +19,6 @@
   cursor: pointer;
   color: #999;
 }
+.stats-panel .empty {
+  color: #777;
+}

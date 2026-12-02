@@ -2,16 +2,21 @@
 
 export type Result = number | 'DNF'
 export type Better = 'higher' | 'lower'
-export type Stat = { name: string; n: number; kind: 'single' | 'mean' | 'average' }
+export type Stat = { name: string; n: number; kind: 'single' | 'average' }
 
 export const STATS: Stat[] = [
   { name: 'single', n: 1, kind: 'single' },
-  { name: 'mo3', n: 3, kind: 'mean' },
-  { name: 'ao5', n: 5, kind: 'average' },
-  { name: 'ao12', n: 12, kind: 'average' },
-  { name: 'ao50', n: 50, kind: 'average' },
-  { name: 'ao100', n: 100, kind: 'average' },
+  { name: 'avg5', n: 5, kind: 'average' },
+  { name: 'avg25', n: 25, kind: 'average' },
+  { name: 'avg100', n: 100, kind: 'average' },
+  { name: 'avg1000', n: 1000, kind: 'average' },
 ]
+
+/**
+ * Averages drop this share of the best and of the worst results, rounded up:
+ * 1 each for avg5, 3 for avg25, 10 for avg100, 100 for avg1000.
+ */
+export const TRIM = 0.1
 
 /** Lower is better; DNF is worst. */
 const cost = (r: Result, better: Better) => (r === 'DNF' ? Infinity : better === 'lower' ? r : -r)
@@ -28,8 +33,7 @@ const mean = (xs: Result[]): Result => {
 /** Value of one stat over a window of exactly `stat.n` results. */
 const compute = (window: Result[], stat: Stat, better: Better): Result => {
   if (stat.kind !== 'average') return mean(window)
-  // Drop the ceil(5%) best and worst results (1 each for ao5/ao12), average the rest.
-  const trim = Math.ceil(window.length * 0.05)
+  const trim = Math.ceil(window.length * TRIM)
   const sorted = [...window].sort((a, b) => cost(a, better) - cost(b, better))
   return mean(sorted.slice(trim, sorted.length - trim))
 }
