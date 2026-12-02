@@ -39,6 +39,8 @@ jobs:
         run: npm ci
       - name: Check (types, lint, formatting)
         run: npm run check
+      - name: Benchmark puzzle generation
+        run: npm run bench
       - name: Build
         run: npm run build
       - name: Setup Pages

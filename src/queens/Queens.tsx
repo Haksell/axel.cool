@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { generatePuzzle, type Puzzle } from './puzzle.ts'
+import { generatePuzzle, SIZES, type Puzzle } from './puzzle.ts'
 import { formatTime, isStore, timedStore, type Entry } from '../lib/timedStore.ts'
 import { personalBests, type Result } from '../lib/wca.ts'
 import StatsPanel from '../lib/StatsPanel.tsx'
@@ -10,7 +10,6 @@ type Mark = 'empty' | 'cross' | 'queen'
 type Grid = Mark[][]
 type Phase = 'ready' | 'solving' | 'solved' | 'gaveup'
 
-const SIZES = [5, 6, 7, 8, 9, 10, 11]
 const DEFAULT_SIZE = 8
 const CELL_PX = 48
 const { loadStore, saveStore } = timedStore('queens:v1')

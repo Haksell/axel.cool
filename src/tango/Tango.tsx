@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { clueTarget, generatePuzzle, type Cell, type Clue, type Puzzle } from './puzzle.ts'
+import { clueTarget, generatePuzzle, SIZES, type Cell, type Clue, type Puzzle } from './puzzle.ts'
 import { formatTime, isStore, timedStore, type Entry } from '../lib/timedStore.ts'
 import { personalBests, type Result } from '../lib/wca.ts'
 import StatsPanel from '../lib/StatsPanel.tsx'
@@ -9,9 +9,9 @@ import Timer from '../lib/Timer.tsx'
 type Grid = Cell[][]
 type Phase = 'ready' | 'solving' | 'solved' | 'gaveup'
 
-const SIZES = [6, 8, 10]
 const DEFAULT_SIZE = 6
-const CELL_PX = 52
+/** Cell size in pixels: smaller on 12×12 so the board stays within the page width. */
+const cellPx = (n: number) => (n > 10 ? 44 : 52)
 const { loadStore, saveStore } = timedStore('tango:v1')
 
 const parseSize = (query: string) => {
@@ -105,8 +105,8 @@ const Board: React.FC<{
     <div
       className={`board${interactive ? ' interactive' : ''}`}
       style={{
-        gridTemplateColumns: `repeat(${n}, ${CELL_PX}px)`,
-        gridTemplateRows: `repeat(${n}, ${CELL_PX}px)`,
+        gridTemplateColumns: `repeat(${n}, ${cellPx(n)}px)`,
+        gridTemplateRows: `repeat(${n}, ${cellPx(n)}px)`,
       }}
       onContextMenu={(e) => {
         e.preventDefault()
@@ -295,7 +295,7 @@ const Tango: React.FC = () => {
         ) : (
           <div
             className="board placeholder"
-            style={{ width: size * CELL_PX + 6, height: size * CELL_PX + 6 }}
+            style={{ width: size * cellPx(size) + 6, height: size * cellPx(size) + 6 }}
           >
             Press Start (or space) to begin.
           </div>
