@@ -1,8 +1,41 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { resolve } from 'node:path'
+
+const pages = {
+  main: resolve(import.meta.dirname, 'index.html'),
+  zetamac: resolve(import.meta.dirname, 'zetamac/index.html'),
+}
+
+// Like GitHub Pages: redirect /zetamac to /zetamac/ (the dev server would not serve the page otherwise).
+const trailingSlash = (): Plugin => {
+  const dirs = Object.keys(pages)
+    .filter((name) => name !== 'main')
+    .map((name) => `/${name}`)
+  const middleware: Connect.NextHandleFunction = (req, res, next) => {
+    const [path, query] = (req.url ?? '').split(/\?(.*)/s)
+    if (dirs.includes(path)) {
+      res.statusCode = 301
+      res.setHeader('Location', `${path}/${query ? `?${query}` : ''}`)
+      res.end()
+      return
+    }
+    next()
+  }
+  return {
+    name: 'trailing-slash',
+    configureServer: (server) => void server.middlewares.use(middleware),
+    configurePreviewServer: (server) => void server.middlewares.use(middleware),
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // Multi-page app: unknown URLs 404 instead of falling back to the homepage.
+  appType: 'mpa',
+  plugins: [react(), tailwindcss(), trailingSlash()],
+  build: {
+    rolldownOptions: { input: pages },
+  },
 })

@@ -69,7 +69,9 @@ const HomePage: React.FC = () => {
     >
       <h1 className="text-6xl font-bold font-mono mb-10">
         <span>axel.c</span>
-        <Eye mouse={mouse} />
+        <a href="/zetamac/" aria-label="zetamac">
+          <Eye mouse={mouse} />
+        </a>
         <Eye mouse={mouse} />
         <Eye mouse={mouse} />
         <Eye mouse={mouse} />
